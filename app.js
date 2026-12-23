@@ -181,6 +181,10 @@ async function startInput(kind){
     const stream=await Promise.race([gum,new Promise((_,rej)=>setTimeout(()=>{const e=new Error('timeout');e.name='TimeoutError';rej(e)},12000))]);
     A.stream=stream;ctx.createMediaStreamSource(stream).connect(an);
     refreshDevices();
+  }else if(kind==='phone'){
+    if(!(window.LINK&&LINK.live&&LINK.stream)){const e=new Error('nolink');e.name='NoLinkError';throw e}
+    LINK.attach();
+    ctx.createMediaStreamSource(LINK.stream).connect(an);
   }else if(kind==='demo'){
     buildDemo(ctx,an);
   }else if(kind==='file'){
@@ -815,6 +819,7 @@ function setKind(k){
 $$('.seg button').forEach(b=>b.onclick=()=>{
   setKind(b.dataset.kind);
   if(b.dataset.kind==='file')$('#file').click();
+  if(b.dataset.kind==='phone'&&!(window.LINK&&LINK.live))LINK.openMac();
 });
 $('#file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -834,12 +839,14 @@ async function micHelp(err){
   if(n==='NotAllowedError'||n==='SecurityError'||n==='TimeoutError')return `<b>Il microfono non è consentito a Vox Check.</b> ${settings}${btn}`;
   if(n==='NotFoundError'||n==='OverconstrainedError')return '<b>Non trovo un ingresso audio.</b> Collega un microfono o scegli un altro ingresso dall\'elenco «Ingresso».';
   if(n==='NotReadableError')return `<b>Il microfono è occupato o non accessibile.</b> Chiudi le altre app che lo usano (videochiamate, registratori). ${settings}${btn}`;
+  if(n==='NoLinkError')return '<b>L\'iPhone non è collegato.</b> Premi «iPhone» in alto e segui i due passi.';
   if(n==='NoMediaError')return '<b>Il microfono non è disponibile in questa finestra.</b> Riavvia l\'app.';
   return '<b>Non riesco ad avviare l\'ascolto.</b> '+((err&&err.message)||String(err))+'. Prova con «Demo» per controllare che l\'app funzioni, poi riprova con il microfono.';
 }
 $('#btnInput').onclick=async()=>{
   const btn=$('#btnInput');
   if(A.an){await stopInput();btn.textContent='Avvia ascolto';syncButtons();S.status='ok';showErr('');return}
+  if(kind==='phone'&&!(window.LINK&&LINK.live)){LINK.openMac();return}
   showErr('');btn.disabled=true;btn.textContent=kind==='mic'?'Attendo il permesso del microfono…':'Avvio…';
   try{
     await startInput(kind);
@@ -1223,11 +1230,12 @@ MV.bind();MV.info();
   const w=$('#welcome');if(!w)return;
   const force=/[?&]welcome=1/.test(location.search);
   const phone=!window.__native&&window.matchMedia&&matchMedia('(pointer:coarse)').matches&&innerWidth<900;
+  if(phone||force){window.IS_PHONE=true;document.body.classList.add('is-phone')}
   if(!phone&&!force)return;
   const open=()=>{w.hidden=false;document.body.style.overflow='hidden';const b=$('#wAlone');if(b)b.focus()};
   const close=()=>{w.hidden=true;document.body.style.overflow=''};
   $('#wAlone').onclick=()=>{S.mode='alone';close()};
-  $('#wMac').onclick=()=>{const c=$('#wMac');c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),400)};
+  $('#wMac').onclick=()=>{close();LINK.openPhone()};
   const bm=$('#btnMode');if(bm){bm.hidden=false;bm.onclick=open}
   open();
 })();

@@ -25,9 +25,9 @@
       <b>In autonomia</b>
       <span>Il telefono ascolta e analizza da solo.<br>Va bene ovunque, anche senza Wi‑Fi.</span>
     </button>
-    <button type="button" class="w-card" id="wMac" aria-disabled="true">
-      <b>Insieme al Mac <i class="w-badge">In arrivo</i></b>
-      <span>Il telefono fa da microfono wireless e il Mac mostra i risultati.<br>Per ora usa «In autonomia».</span>
+    <button type="button" class="w-card" id="wMac">
+      <b>Insieme al Mac</b>
+      <span>Il telefono fa da microfono wireless e il Mac mostra i risultati.<br>Serve la stessa rete Wi‑Fi, oppure l'Hotspot dell'iPhone.</span>
     </button>
   </div>
 </div>
@@ -41,6 +41,7 @@
     <div class="seg" role="group" aria-label="Sorgente audio">
       <button type="button" data-kind="mic" aria-pressed="true">Microfono</button>
       <button type="button" data-kind="file" aria-pressed="false">File</button>
+      <button type="button" data-kind="phone" aria-pressed="false">iPhone</button>
       <button type="button" data-kind="demo" aria-pressed="false">Demo</button>
     </div>
     <label class="sel" id="devwrap"><span>Ingresso</span><select id="dev"><option value="">Predefinito</option></select></label>
@@ -421,7 +422,80 @@
   </div>
 </dialog>
 
+<dialog id="linkDlg" class="help" aria-labelledby="ldT">
+  <div class="help-head"><h2 id="ldT">Collega l'iPhone</h2><button type="button" class="btn small" id="ldClose">Chiudi</button></div>
+  <div class="help-body">
+    <p class="help-lead">L'iPhone fa da microfono wireless, il Mac analizza. Stessa rete Wi‑Fi del mixer, oppure Mac collegato all'<b>Hotspot personale</b> dell'iPhone.</p>
+    <section>
+      <h3>1 · L'iPhone inquadra il Mac</h3>
+      <p>Sull'iPhone: Vox Check → <b>Insieme al Mac</b> → <b>Scansiona</b>.</p>
+      <canvas id="ldQr" class="qr busy" aria-label="Codice di collegamento"></canvas>
+      <p id="ldWait" class="ld-wait" role="status">Preparo il codice…</p>
+    </section>
+    <section>
+      <h3>2 · Il Mac inquadra l'iPhone</h3>
+      <p>Il telefono mostra un secondo codice: avvicinalo alla fotocamera del Mac.</p>
+      <video id="ldVideo" class="scanv" playsinline muted hidden></video>
+      <div class="row"><button type="button" class="btn primary" id="ldScan">Apri la fotocamera</button><button type="button" class="btn" id="ldRetry">Nuovo codice</button></div>
+    </section>
+    <section>
+      <details id="ldAlt"><summary>Non va la fotocamera? Usa i codici</summary>
+        <p>Copia questo codice e incollalo sull'iPhone (la funzione Appunti universali di Apple lo porta da un dispositivo all'altro).</p>
+        <textarea id="ldOut" readonly rows="3" aria-label="Codice del Mac"></textarea>
+        <div class="row"><button type="button" class="btn small" id="ldCopy">Copia</button></div>
+        <p>Poi incolla qui il codice che mostra l'iPhone.</p>
+        <textarea id="ldIn" rows="3" aria-label="Codice dell'iPhone"></textarea>
+        <div class="row"><button type="button" class="btn small" id="ldApply">Collega</button></div>
+      </details>
+    </section>
+  </div>
+</dialog>
+
+<div id="linkPh" class="welcome" role="dialog" aria-modal="true" hidden>
+  <div class="w-inner">
+    <img src="logo.svg" alt="" width="48" height="48">
+    <div id="phS0" class="ph-step">
+      <h1>Collega al Mac</h1>
+      <p class="w-sub">Il telefono fa da microfono wireless, il Mac mostra i risultati.</p>
+      <p id="phMsg" class="ph-msg" role="alert" hidden></p>
+      <ol class="w-steps"><li>Sul Mac apri Vox Check e premi <b>iPhone</b>.</li><li>Qui premi <b>Scansiona</b> e inquadra il codice del Mac.</li></ol>
+      <button type="button" class="w-card" id="phScan"><b>Scansiona il codice</b><span>Apre la fotocamera dell'iPhone.</span></button>
+      <p class="w-note">Senza Wi‑Fi: attiva l'<b>Hotspot personale</b> sull'iPhone e collega il Mac a quella rete.</p>
+      <details id="phAlt"><summary>Incolla il codice</summary>
+        <textarea id="phIn" rows="3" aria-label="Codice del Mac"></textarea>
+        <div class="row"><button type="button" class="btn small" id="phApply">Collega</button></div>
+      </details>
+      <button type="button" class="linkbtn" id="phBack">Indietro</button>
+    </div>
+    <div id="phS1" class="ph-step" hidden>
+      <h1>Inquadra il codice</h1>
+      <p class="w-sub">Punta la fotocamera sul codice mostrato dal Mac.</p>
+      <video id="phVideo" class="scanv" playsinline muted></video>
+      <button type="button" class="linkbtn" id="phCancel">Annulla</button>
+    </div>
+    <div id="phS2" class="ph-step" hidden>
+      <h1 id="phT2">Mostra questo codice al Mac</h1>
+      <p class="w-sub" id="phSub"></p>
+      <canvas id="phQr" class="qr" hidden aria-label="Codice di risposta"></canvas>
+      <details><summary>Usa il codice scritto</summary>
+        <textarea id="phCode" readonly rows="3" aria-label="Codice dell'iPhone"></textarea>
+        <div class="row"><button type="button" class="btn small" id="phCopy">Copia</button></div>
+      </details>
+    </div>
+    <div id="phS3" class="ph-step" hidden>
+      <h1>Collegato al Mac</h1>
+      <p class="w-sub">Metti il telefono vicino al microfono o alla sorgente. Lascia lo schermo acceso.</p>
+      <div class="lvl" aria-hidden="true"><i id="phLvl"></i></div>
+      <p class="ph-db" id="phDb">—</p>
+      <button type="button" class="w-card" id="phStop"><b>Scollega</b><span>Torna alla scelta iniziale.</span></button>
+    </div>
+  </div>
+</div>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
 <script src="app.js"></script>
 <script src="fx.js"></script>
+<script src="link.js"></script>
 </body>
 </html>
