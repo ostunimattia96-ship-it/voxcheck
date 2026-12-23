@@ -85,14 +85,14 @@ const codeFrom=t=>{
 /* ---------- QR ---------- */
 function drawQr(canvas,text){
   const qr=qrcode(0,'L');qr.addData(text,'Byte');qr.make();
-  const n=qr.getModuleCount(),q=3,cell=Math.max(3,Math.floor(900/(n+2*q))),px=(n+2*q)*cell;
+  const n=qr.getModuleCount(),q=4,cell=Math.max(3,Math.floor(900/(n+2*q))),px=(n+2*q)*cell;
   canvas.width=canvas.height=px;
   const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,px,px);c.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))c.fillRect((k+q)*cell,(r+q)*cell,cell,cell);
   return n;
 }
 async function scan(video,onCode){
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
   video.srcObject=stream;video.setAttribute('playsinline','');video.muted=true;await video.play();
   const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let on=true;
   const stop=()=>{on=false;stream.getTracks().forEach(t=>t.stop());video.srcObject=null;if(scanStop===stop)scanStop=null};
@@ -165,7 +165,8 @@ async function openMac(){
     drawQr($('#ldQr'),PUB+'#j='+code);
     $('#ldOut').value=code;
     $('#ldQr').classList.remove('busy');
-    macStep('Pronto. Aspetto che l\'iPhone inquadri il codice.');
+    macStep('Pronto. Quando l\'iPhone mostra il suo codice, la fotocamera del Mac lo legge da sola.');
+    macScan();
   }catch(e){macStep('Non riesco a creare il codice: '+(e&&e.message||e),true)}
 }
 async function macApply(code){
@@ -176,6 +177,7 @@ async function macApply(code){
   }catch(e){macStep('Codice non valido o scaduto. Riparti da «Collega l\'iPhone».',true)}
 }
 function macConnected(){
+  if(scanStop)scanStop();
   macStep('Collegato.');
   document.querySelector('.seg button[data-kind=phone]')?.classList.add('live');
   const d=$('#linkDlg');if(d.open)d.close();
@@ -198,11 +200,20 @@ LINK.attach=()=>{ /* alcuni motori fanno scorrere un flusso remoto solo se è co
 };
 $('#ldClose').onclick=()=>{if(scanStop)scanStop();$('#ldVideo').hidden=true;$('#linkDlg').close()};
 $('#ldRetry').onclick=()=>openMac();
-$('#ldScan').onclick=async()=>{
+async function macScan(){
+  if(scanStop)scanStop();
   const v=$('#ldVideo');v.hidden=false;
   try{await scan(v,code=>{v.hidden=true;macApply(code)})}
-  catch(e){v.hidden=true;macStep('La fotocamera del Mac non è disponibile. Apri «Usa i codici» qui sotto.',true);$('#ldAlt').open=true}
-};
+  catch(e){v.hidden=true;macStep('Fotocamera non disponibile: sull\'iPhone tocca «Copia il codice» e qui premi ⌘V.',true)}
+}
+$('#ldScan').onclick=macScan;
+$('#linkDlg').addEventListener('close',()=>{if(scanStop)scanStop();$('#ldVideo').hidden=true});
+/* ⌘V in qualsiasi punto della finestra: se negli appunti c'è il codice dell'iPhone, si collega da solo */
+document.addEventListener('paste',e=>{
+  if(!$('#linkDlg').open||LINK.live)return;
+  const c=codeFrom((e.clipboardData&&e.clipboardData.getData('text'))||'');
+  if(c){e.preventDefault();if(scanStop)scanStop();macApply(c)}
+});
 $('#ldCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#ldOut').value);$('#ldCopy').textContent='Copiato'}catch(e){$('#ldOut').select()}};
 $('#ldApply').onclick=()=>{const c=codeFrom($('#ldIn').value);c?macApply(c):macStep('Quel testo non è un codice di Vox Check.',true)};
 
@@ -228,8 +239,9 @@ async function phOffer(code){
     LINK.test.answer=ans;
     drawQr($('#phQr'),'VX '+ans);$('#phQr').hidden=false;
     $('#phCode').value=ans;
+    try{navigator.clipboard.writeText(ans)}catch(e){}
     $('#phT2').textContent='Mostra questo codice al Mac';
-    $('#phSub').textContent='Sul Mac premi «Apri la fotocamera» e inquadra questo codice. Alza la luminosità dello schermo.';
+    $('#phSub').textContent='Avvicinalo alla fotocamera del Mac (20–30 cm), con la luminosità al massimo. Si collega da solo.';
   }catch(e){
     phStep(0);
     phMsg(e&&e.name==='NotAllowedError'?'Il microfono è bloccato. Apri Impostazioni → Safari (o Vox Check) → Microfono e consentilo.':'Codice non valido o scaduto. Sul Mac premi «Collega l\'iPhone» per averne uno nuovo.',true);
@@ -255,7 +267,7 @@ $('#phScan').onclick=async()=>{
 };
 $('#phCancel').onclick=()=>{if(scanStop)scanStop();phStep(0)};
 $('#phApply').onclick=()=>{const c=codeFrom($('#phIn').value);c?phOffer(c):phMsg('Quel testo non è un codice di Vox Check.',true)};
-$('#phCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#phCode').value);$('#phCopy').textContent='Copiato'}catch(e){}};
+$('#phCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#phCode').value);$('#phCopy').textContent='Copiato. Sul Mac premi ⌘V'}catch(e){$('#phAlt2').open=true}};
 $('#phStop').onclick=()=>{LINK.close();phStep(0);phMsg('')};
 $('#phBack').onclick=()=>{LINK.close();phClose();const w=$('#welcome');if(w){w.hidden=false}};
 

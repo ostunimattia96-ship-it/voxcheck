@@ -434,9 +434,9 @@
     </section>
     <section>
       <h3>2 · Il Mac inquadra l'iPhone</h3>
-      <p>Il telefono mostra un secondo codice: avvicinalo alla fotocamera del Mac.</p>
+      <p>La fotocamera del Mac è già accesa: quando l'iPhone mostra il suo codice, avvicinalo e si collega da solo.<br>In alternativa, sull'iPhone tocca <b>Copia il codice</b> e qui premi <b>⌘V</b>.</p>
       <video id="ldVideo" class="scanv" playsinline muted hidden></video>
-      <div class="row"><button type="button" class="btn primary" id="ldScan">Apri la fotocamera</button><button type="button" class="btn" id="ldRetry">Nuovo codice</button></div>
+      <div class="row"><button type="button" class="btn" id="ldScan">Riapri la fotocamera</button><button type="button" class="btn" id="ldRetry">Nuovo codice</button></div>
     </section>
     <section>
       <details id="ldAlt"><summary>Non va la fotocamera? Usa i codici</summary>
@@ -477,9 +477,9 @@
       <h1 id="phT2">Mostra questo codice al Mac</h1>
       <p class="w-sub" id="phSub"></p>
       <canvas id="phQr" class="qr" hidden aria-label="Codice di risposta"></canvas>
-      <details><summary>Usa il codice scritto</summary>
+      <button type="button" class="btn primary big" id="phCopy">Copia il codice</button>
+      <details id="phAlt2"><summary>Mostra il codice scritto</summary>
         <textarea id="phCode" readonly rows="3" aria-label="Codice dell'iPhone"></textarea>
-        <div class="row"><button type="button" class="btn small" id="phCopy">Copia</button></div>
       </details>
     </div>
     <div id="phS3" class="ph-step" hidden>
