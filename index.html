@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vox Check</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vox Check">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f4f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1316" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="welcome" class="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden>
+  <div class="w-inner">
+    <img src="logo.svg" alt="" width="64" height="64">
+    <h1 id="wTitle">Come vuoi usare Vox Check?</h1>
+    <p class="w-sub">Scegli come lavora il telefono. Puoi cambiare ogni volta che apri l'app.</p>
+    <button type="button" class="w-card" id="wAlone">
+      <b>In autonomia</b>
+      <span>Il telefono ascolta e analizza da solo.<br>Va bene ovunque, anche senza Wi‑Fi.</span>
+    </button>
+    <button type="button" class="w-card" id="wMac" aria-disabled="true">
+      <b>Insieme al Mac <i class="w-badge">In arrivo</i></b>
+      <span>Il telefono fa da microfono wireless e il Mac mostra i risultati.<br>Per ora usa «In autonomia».</span>
+    </button>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <img src="logo.svg" alt="" width="40" height="40">
+    <div><b>Vox Check</b><small>EQ e innesco per la voce live</small></div>
+  </div>
+  <div class="inbar">
+    <div class="seg" role="group" aria-label="Sorgente audio">
+      <button type="button" data-kind="mic" aria-pressed="true">Microfono</button>
+      <button type="button" data-kind="file" aria-pressed="false">File</button>
+      <button type="button" data-kind="demo" aria-pressed="false">Demo</button>
+    </div>
+    <label class="sel" id="devwrap"><span>Ingresso</span><select id="dev"><option value="">Predefinito</option></select></label>
+    <input type="file" id="file" accept="audio/*" hidden>
+    <button type="button" id="btnInput" class="btn primary">Avvia ascolto</button>
+  </div>
+  <div id="status" class="status ok" role="status" aria-live="polite"><i></i><span>Fermo</span></div>
+  <button type="button" id="btnHelp" class="btn help-btn" aria-haspopup="dialog">Aiuto</button>
+</header>
+
+<div id="inErr" class="inerr" role="alert" hidden></div>
+<section class="dbmeter" id="meter" aria-label="Misuratore di livello">
+  <div class="m-main">
+    <output id="mvVal" class="m-val mono">--</output><span id="mvUnit" class="m-unit">dB</span>
+    <div class="m-bar" aria-hidden="true"><i id="mvBar"></i><b id="mvPk"></b></div>
+  </div>
+  <div class="m-side">
+    <label>Pesatura <select id="mvW"><option value="A">A</option><option value="C">C</option><option value="Z">Z (lineare)</option></select></label>
+    <label>Tempo <select id="mvT"><option value="F">Fast</option><option value="S">Slow</option></select></label>
+    <span class="m-st mono">Max <b id="mvMax">--</b></span>
+    <span class="m-st mono">Leq <b id="mvLeq">--</b></span>
+    <button type="button" id="mvReset" class="btn small">Azzera</button>
+  </div>
+  <details class="m-calbox">
+    <summary>Calibra in dB SPL</summary>
+    <div class="m-cal">
+      <label>Il fonometro legge <input type="number" id="mvRef" step="0.1" placeholder="dB"></label>
+      <button type="button" id="mvCal" class="btn small">Calibra</button>
+      <span id="mvInfo" class="hint">Non calibrato: valori in dBFS, solo relativi. Per i dB SPL confronta con un fonometro (anche un'app sul telefono) e premi Calibra.</span>
+    </div>
+  </details>
+</section>
+
+
+<nav class="tabs" role="tablist" aria-label="Sezioni">
+  <button role="tab" aria-selected="true" data-tab="analisi">Analisi e correzione</button>
+  <button role="tab" aria-selected="false" data-tab="monitor">Monitor innesco</button>
+  <button role="tab" aria-selected="false" data-tab="pa">Impianto (PA)</button>
+  <button role="tab" aria-selected="false" data-tab="guida">Guida e schede EQ</button>
+</nav>
+
+<main>
+<!-- ============ ANALISI ============ -->
+<section id="tab-analisi" class="tab">
+  <div class="cols">
+    <div class="col">
+      <div class="panel">
+        <h2>Cosa stai controllando</h2>
+        <p class="what">Scegli la voce o lo strumento e come lo ascolti.<br>Serve all'app per sapere a quale suono avvicinarsi.</p>
+        <div class="form">
+          <label>Sorgente
+            <select id="profile">
+              <option value="vm-p">Voce uomo · parlato</option>
+              <option value="vf-p">Voce donna · parlato</option>
+              <option value="vm-c">Voce uomo · cantato</option>
+              <option value="vf-c">Voce donna · cantato</option>
+              <option value="ac">Chitarra acustica</option>
+              <option value="el">Chitarra elettrica (ampli)</option>
+              <option value="ba">Basso</option>
+              <option value="ke">Piano / tastiera</option>
+              <option value="cl">Chitarra classica</option>
+              <option value="sx">Sax</option>
+              <option value="vl">Violino</option>
+              <option value="pc">Percussioni</option>
+              <optgroup label="Batteria">
+                <option value="dk">Cassa</option>
+                <option value="dr">Rullante</option>
+                <option value="dt">Tom</option>
+                <option value="df">Timpano (floor tom)</option>
+                <option value="dh">Charleston</option>
+                <option value="do">Overhead / piatti</option>
+              </optgroup>
+            </select>
+          </label>
+          <label>Microfono o ingresso
+            <select id="mictype"></select>
+          </label>
+          <label>Durata misura
+            <select id="dur"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
+          </label>
+          <label>Carattere voluto <output id="tiltOut">neutro</output>
+            <input type="range" id="tilt" min="-1.5" max="1.5" step="0.25" value="0">
+            <span class="scale"><span>più scuro</span><span>più brillante</span></span>
+          </label>
+        </div>
+      </div>
+
+
+      <div class="panel">
+        <h2>Ascolto in tempo reale</h2>
+        <p class="what">Il suono in diretta. Premi <b>Misura</b> e fai suonare.<br>Dopo qualche secondo compare il risultato.</p>
+        <canvas id="cvLive" height="190" aria-label="Spettro in tempo reale"></canvas>
+        <div class="meter"><div class="bar"><i id="mBar"></i><b id="mPeak"></b></div><span id="mTxt" class="mono">— dBFS</span></div>
+        <p id="mHint" class="hint">Avvia l'ascolto, poi premi «Misura».</p>
+        <div class="row">
+          <button type="button" id="btnMeasure" class="btn primary" disabled>Misura</button>
+          <button type="button" id="btnStopMeasure" class="btn" disabled>Fermati e analizza</button>
+          <button type="button" id="btnRedo" class="btn" disabled>Elimina e rifai la misura</button>
+          <button type="button" id="btnFb" class="btn" hidden>Simula innesco (demo)</button>
+        </div>
+        <div class="prog" id="prog" hidden><i></i></div>
+        <p id="measureTxt" class="hint"></p>
+      </div>
+
+      <details class="panel" id="mixPanel">
+        <summary>Il tuo mixer <small>tipo di EQ, bande, mixer salvati</small></summary>
+        <p class="what">Indica quante bande ha il canale: useremo solo quelle.<br>Salva ogni mixer con un nome e richiamalo.</p>
+        <label class="stack">Tipo di EQ
+          <select id="mixSel"></select>
+        </label>
+        <details id="mixDet" class="det"><summary>Personalizza bande</summary>
+        <div id="mixCfg" class="mixgrid">
+          <label>Passa-alto
+            <span class="pair"><select id="mxHp"><option value="none">Assente</option><option value="fixed">Fisso</option><option value="var">Regolabile</option></select>
+            <input type="number" id="mxHpF" min="20" max="400" step="5" aria-label="Frequenza passa-alto Hz"></span></label>
+          <label>Shelf basso
+            <span class="pair"><select id="mxLs"><option value="no">Assente</option><option value="fixed">Freq. fissa</option><option value="free">Regolabile</option></select>
+            <input type="number" id="mxLsF" min="20" max="500" step="5" aria-label="Frequenza shelf basso Hz"></span></label>
+          <label>Shelf alto
+            <span class="pair"><select id="mxHs"><option value="no">Assente</option><option value="fixed">Freq. fissa</option><option value="free">Regolabile</option></select>
+            <input type="number" id="mxHsF" min="2000" max="20000" step="100" aria-label="Frequenza shelf alto Hz"></span></label>
+          <label>Bande medie
+            <select id="mxPkM"><option value="free">Parametrico (frequenza libera)</option><option value="sweep">Sweep (range)</option><option value="fixed">Frequenze fisse</option></select></label>
+          <label id="mxPkNw">Quante bande medie<input type="number" id="mxPkN" min="0" max="8" step="1"></label>
+          <label id="mxPkRange">Range sweep (Hz)<span class="pair two"><input type="number" id="mxPkMin" min="20" aria-label="Minimo Hz"><input type="number" id="mxPkMax" min="40" aria-label="Massimo Hz"></span></label>
+          <label id="mxPkFixedw">Frequenze fisse (Hz, separate da virgola)<input type="text" id="mxPkFixed" placeholder="2500, 800"></label>
+          <label>Larghezza (Q) delle medie
+            <span class="pair"><select id="mxPkQ"><option value="var">Regolabile</option><option value="fix">Fissa</option></select>
+            <input type="number" id="mxPkQv" min="0.3" max="10" step="0.1" aria-label="Q fisso"></span></label>
+          <label>Guadagno massimo
+            <select id="mxG"><option value="12">±12 dB</option><option value="15">±15 dB</option><option value="18">±18 dB</option></select></label>
+          <label class="chk"><input type="checkbox" id="mxKnob"> Mostra la posizione delle manopole (ore dell'orologio)</label>
+        </div></details>
+        <div class="row">
+          <input type="text" id="mixName" placeholder="Nome (es. Teatro, banco Yamaha)" aria-label="Nome del mixer">
+          <button type="button" class="btn" id="btnMixSave">Salva</button>
+          <button type="button" class="btn" id="btnMixDel">Elimina</button>
+        </div>
+        <p id="mixMsg" class="hint" aria-live="polite"></p>
+      </details>
+
+      <details class="panel" id="connDet">
+        <summary>Come far arrivare il suono all'app <small>ingressi possibili</small></summary>
+        <p class="what">Il più semplice è il microfono del Mac.<br>Più pulito: un ingresso dal mixer. L'app non manda audio al mixer.</p>
+        <ol class="conn">
+          <li><b>Microfono del Mac</b>: gratis, già pronto. Mettilo in sala o vicino all'altoparlante. Misura impianto e sala insieme.</li>
+          <li><b>iPhone come microfono</b>: da macOS 13, iOS 16 e iPhone XR o successivi, scegli l'iPhone in Impostazioni → Suono → Ingresso. <a href="https://support.apple.com/guide/mac-help/mchl77879b8a/mac" target="_blank" rel="noopener">Guida Apple</a></li>
+          <li><b>Mixer → Mac (solo in uscita dal mixer)</b>: con un'interfaccia USB economica come la <a href="https://www.thomannmusic.com/behringer_ucontrol_uca_202.htm" target="_blank" rel="noopener">Behringer UCA202</a> (ingresso RCA, nessun driver). Colleghi l'uscita di linea del mixer (Tape/Rec out, Aux o Main out), non l'uscita cuffie. Se il mixer ha USB, usa quella.</li>
+          <li><b>Microfono di misura</b>: <a href="https://www.parts-express.com/miniDSP-UMIK-1-Omni-directional-USB-Measurement-Calibrated-Microphone-230-332" target="_blank" rel="noopener">miniDSP UMIK-1</a> (USB, con file di calibrazione). Più economico: <a href="https://www.thomann.co.uk/behringer_ecm_8000.htm" target="_blank" rel="noopener">Behringer ECM8000</a>, ma servono un cavo XLR e un'interfaccia con alimentazione phantom.</li>
+        </ol>
+        <p class="hint">Prezzi e disponibilità cambiano: controlla la pagina del negozio.</p>
+      </details>
+    </div>
+
+    <div class="col">
+      <div class="panel" id="resPanel">
+        <h2>Risultato</h2>
+        <p class="what">Cosa girare sul mixer, in ordine, con i grafici prima e dopo.<br>Segui l'elenco dall'alto verso il basso.</p>
+        <div id="resEmpty" class="empty">Nessuna misura ancora.</div>
+        <div id="res" hidden>
+          <div class="kpis" id="kpis"></div>
+          <div id="mixSteps" class="mixsteps"></div>
+          <div class="chhead"><h3>Spettro: prima e dopo</h3>
+            <span class="leg"><i class="l1"></i>Prima <i class="l2"></i>Dopo (previsto) <i class="l3"></i>Target</span></div>
+          <div id="chSpec"></div>
+          <div class="chhead"><h3>Curva EQ consigliata</h3><span class="leg"><i class="c1"></i>taglio <i class="c2"></i>boost</span></div>
+          <div id="chEq"></div>
+          <div class="tw"><table id="bandTbl"></table></div>
+          <div id="reso"></div>
+        </div>
+      </div>
+
+
+      <div class="panel" id="fxPanel">
+        <h2>Gain, dinamica ed effetti: <span id="fxTitle"></span></h2>
+        <p class="what">Punti di partenza per gain, dinamica ed effetti.<br>Parti da qui e rifinisci a orecchio.</p>
+        <div class="row fxopts">
+          <label class="fxbpm">Tempo del brano (BPM) <input type="number" id="fxBpm" min="40" max="240" step="1" placeholder="es. 96"></label>
+          <label class="chk"><input type="checkbox" id="fxChan"> L'app ascolta il segnale del canale</label>
+        </div>
+        <div id="fxBody"></div>
+      </div>
+
+      <div class="panel">
+        <h2>La tua sensazione d'ascolto</h2>
+        <p class="what">Scrivi come lo senti con parole tue, o tocca i suggerimenti.<br>Premi <b>Correggi il tiro</b> e la correzione si sposta in quella direzione.</p>
+        <textarea id="feel" rows="3" placeholder="Es.: un po' scatola e fangosa, poca presenza, le esse sono taglienti"></textarea>
+        <div class="chips" id="feelChips"></div>
+        <div class="row">
+          <button type="button" id="btnFeel" class="btn primary">Correggi il tiro</button>
+          <button type="button" id="btnFeelClear" class="btn">Azzera sensazioni</button>
+        </div>
+        <p id="feelOut" class="hint" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MONITOR ============ -->
+<section id="tab-monitor" class="tab" hidden>
+  <div class="panel">
+    <h2>Monitor innesco</h2>
+    <p class="what">Ti avvisa quando un suono sta per fischiare.<br>Tieni l'ascolto acceso durante le prove e guarda se il riquadro passa a Attenzione.</p>
+    <div id="banner" class="banner ok"><b>Stabile</b><span>Nessun picco sospetto.</span></div>
+    <canvas id="cvMon" height="320" aria-label="Spettro fine con picchi tracciati"></canvas>
+    <div class="row between">
+      <label class="inline">Sensibilità <input type="range" id="sens" min="0.6" max="1.6" step="0.1" value="1"><output id="sensOut">normale</output></label>
+      <div class="row"><button type="button" id="btnClearHits" class="btn">Azzera elenco</button></div>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="col"><div class="panel">
+      <h2>Frequenze a rischio</h2>
+      <p class="what">Le frequenze che crescono e dove tagliare.<br>Per il ring-out alza il gain piano piano.</p>
+      <div class="tw"><table id="hitTbl"><thead><tr><th>Frequenza</th><th>Nota</th><th>Rilevato</th><th>Taglio consigliato</th></tr></thead><tbody></tbody></table></div>
+    </div></div>
+    <div class="col"><div class="panel">
+      <h2>Notch consigliati</h2>
+      <p class="what">I tagli stretti da fare, nel grafico.<br>Bastano 3 o 5. Prima sposta microfono o monitor.</p>
+      <div id="chNotch"></div>
+    </div></div>
+  </div>
+</section>
+
+
+<!-- ============ IMPIANTO ============ -->
+<section id="tab-pa" class="tab" hidden>
+  <p id="paPrintHead" class="printhead"></p>
+  <div class="cols">
+    <div class="col" id="paLeft">
+      <div class="panel noprint">
+        <h2>Protocollo standard</h2>
+        <p class="what">Scegli sala e uso: passi e livelli sono sempre gli stessi.<br>Apri i passi prima di cominciare.</p>
+        <div class="form">
+          <label>Dimensione sala
+            <select id="paRoom"><option value="s">Piccola (fino a circa 150 posti)</option><option value="m">Media</option><option value="l">Grande</option></select></label>
+          <label>Uso
+            <select id="paUse"><option value="p">Parlato</option><option value="m">Musica</option></select></label>
+          <label style="grid-column:1/-1">Nome sala o evento
+            <input type="text" id="paName" placeholder="Es. Teatro Verdi, 22/12"></label>
+        </div>
+        <details class="det"><summary>Passi del protocollo</summary>
+          <div class="tw"><table id="paProto"></table></div>
+          <div id="paCrit"></div>
+        </details>
+      </div>
+      <div class="panel noprint">
+        <h2>Misura</h2>
+        <p class="what">Prima il silenzio, poi il rumore rosa dalla regia.<br>Premi i pulsanti da sinistra a destra.</p>
+        <div class="form">
+          <label>Cosa stai misurando
+            <select id="paSrc"><option value="LR">Main sinistro + destro</option><option value="L">Solo sinistro</option><option value="R">Solo destro</option><option value="SUB">Solo sub</option></select></label>
+          <label>Durata per posizione
+            <select id="paDur"><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></label>
+          <label>Target
+            <select id="paTarget"></select></label>
+          <label>EQ del main
+            <select id="paEqType"><option value="geq31">Grafico 31 bande</option><option value="geq15">Grafico 15 bande</option><option value="peq4">Parametrico 4 bande</option><option value="peq8">Parametrico 8 bande</option></select></label>
+          <label>Il sistema scende fino a (Hz)
+            <input type="number" id="paLow" min="20" max="200" step="5"></label>
+          <label>Modalità di misura
+            <select id="paMode"><option value="foh">Un solo punto (FOH)</option><option value="multi">Più posizioni in sala</option></select></label>
+          <label class="fohonly">Compensazione alti, oltre 3 kHz (dB)
+            <input type="number" id="paHf" min="-6" max="6" step="0.5"></label>
+          <label class="fohonly">Compensazione bassi, sotto 100 Hz (dB)
+            <input type="number" id="paLf" min="-6" max="6" step="0.5"></label>
+          <label>Nome posizione
+            <input type="text" id="paPosName" placeholder="Es. Regia (FOH)"></label>
+        </div>
+        <canvas id="cvPa" height="190" aria-label="Spettro del rumore rosa, relativo al livello medio"></canvas>
+        <p id="paLevel" class="mono hint"></p>
+        <details class="gen" id="pnBox">
+          <summary><b>Rumore rosa dal Mac</b> (uscita jack verso il mixer)</summary>
+          <p class="hint">Facoltativo. Collega il jack del Mac a uno o due canali del mixer (con cavo jack-jack TRS o un cavetto jack-2 RCA/jack e un DI se serve). Il rumore esce dall'uscita audio scelta in Impostazioni di Sistema → Suono. Il microfono di misura resta un altro ingresso.</p>
+          <div class="row">
+            <label>Livello in uscita
+              <input type="range" id="pnLevel" min="-60" max="-12" step="1" value="-40"></label>
+            <output id="pnLevelTxt" class="mono">-40 dBFS</output>
+            <label class="chk"><input type="checkbox" id="pnAuto" checked> Accendi da solo durante «Misura posizione»</label>
+          </div>
+          <div class="row">
+            <button type="button" id="btnPnToggle" class="btn">Accendi rumore rosa</button>
+            <span id="pnState" class="hint" aria-live="polite">Spento.</span>
+          </div>
+          <p class="hint"><b>Prima di accendere:</b> porta giù il fader del main e il canale a −∞, accendi, poi alza piano fino al livello voluto in sala. Parte con una salita di 2 secondi. Se il fonometro dice più di 85 dB SPL, abbassa.</p>
+        </details>
+        <div class="row">
+          <button type="button" id="btnPaNoise" class="btn" disabled>Misura silenzio</button>
+          <button type="button" id="btnPaPos" class="btn primary" disabled>Misura posizione</button>
+          <button type="button" id="btnPaStop" class="btn" disabled>Ferma</button>
+          <button type="button" id="btnPaUndo" class="btn" disabled>Elimina ultima posizione</button>
+          <button type="button" id="btnPaClear" class="btn">Azzera tutto</button>
+        </div>
+        <div class="prog" id="paProg" hidden><i></i></div>
+        <p id="paMsg" class="hint" aria-live="polite">Avvia l'ascolto in alto. Con il rumore rosa acceso, la linea piena deve seguire quella tratteggiata.</p>
+        <div class="tw"><table id="paPos"></table></div>
+        <details class="det"><summary>Calibrare i dB SPL (facoltativo)</summary>
+          <p class="hint">Con un fonometro (anche un'app sul telefono) accanto al microfono e il rumore rosa acceso: scrivi il valore letto, scegli la pesatura del fonometro e premi «Calibra ora».</p>
+          <div class="row">
+            <select id="splW" aria-label="Pesatura"><option value="A">dB(A)</option><option value="C">dB(C)</option><option value="Z">dB lineari</option></select>
+            <input type="number" id="splRef" placeholder="Letto (dB)" aria-label="Valore del fonometro" style="width:120px">
+            <button type="button" id="btnSplCal" class="btn">Calibra ora</button>
+            <button type="button" id="btnSplClr" class="btn">Togli calibrazione</button>
+          </div>
+          <p id="splInfo" class="hint"></p>
+        </details>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel" id="paResPanel">
+        <h2>Risultato</h2>
+        <p class="what">Dice se il main è a posto e quali cursori muovere.<br>Se serve, applica e rimisura.</p>
+        <div id="paEmpty" class="empty">Nessuna misura ancora.</div>
+        <div id="paRes" hidden>
+          <div id="paVerdict" class="banner ok"></div>
+          <div class="kpis" id="paKpis"></div>
+          <ul id="paChecks" class="checks"></ul>
+          <div class="chhead"><h3>Spettro del rumore rosa</h3><span class="leg"><i class="l1"></i>Prima <i class="l2"></i>Dopo (previsto) <i class="l3"></i>Target</span></div>
+          <div id="paSpec"></div>
+          <div class="chhead"><h3 id="paEqHead">EQ del main</h3></div>
+          <div id="paEq"></div>
+        </div>
+        <div class="row noprint">
+          <button type="button" id="btnPaSave" class="btn primary">Salva nello storico</button>
+          <button type="button" id="btnPaPrint" class="btn">Stampa scheda</button>
+          <button type="button" id="btnPaCopy" class="btn">Copia testo</button>
+        </div>
+      </div>
+      <div class="panel noprint"><h2>Storico verifiche</h2>
+        <p class="what">Le verifiche che hai salvato.<br>Servono a confrontare sale e serate diverse.</p>
+        <div id="paHist"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GUIDA ============ -->
+<section id="tab-guida" class="tab" hidden>
+  <iframe src="guida.html" title="Guida e schede EQ" id="guidaFrame"></iframe>
+</section>
+</main>
+
+<footer class="foot"><button type="button" id="btnMode" class="linkbtn" hidden>Cambia modalità</button> Misure relative (dBFS) finché non calibri con un fonometro. Con il microfono del Mac valgono come riscontro, non come verità assoluta.</footer>
+
+
+<dialog id="helpDlg" class="help" aria-labelledby="helpTitle">
+  <div class="help-head">
+    <h2 id="helpTitle">Guida rapida</h2>
+    <button type="button" class="btn small" id="helpClose" aria-label="Chiudi la guida">Chiudi</button>
+  </div>
+  <div class="help-body">
+    <p class="help-lead">Ogni sezione ha sotto il titolo due righe che dicono cosa fa e come si usa. Qui trovi solo il resto.</p>
+    <section>
+      <h3>Per iniziare</h3>
+      <ol>
+        <li>Scegli <b>Microfono</b> (o <b>Demo</b> per provare).</li>
+        <li>Premi <b>Avvia ascolto</b> e consenti il microfono.</li>
+        <li>Apri la scheda che ti serve.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>Se non parte</h3>
+      <ul>
+        <li>Leggi la striscia rossa in alto: dice la causa.</li>
+        <li>Controlla il permesso: Impostazioni di Sistema, Privacy e sicurezza, Microfono.</li>
+        <li>Prova «Demo»: se funziona, il problema è il microfono.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Parole</h3>
+      <dl>
+        <dt>Innesco</dt><dd>Il fischio del suono che rientra nel microfono.</dd>
+        <dt>Notch</dt><dd>Un taglio stretto su una frequenza.</dd>
+        <dt>Rumore rosa</dt><dd>Fruscio di misura per l'impianto.</dd>
+        <dt>dBFS e dB SPL</dt><dd>Livello digitale relativo, e livello reale in sala.</dd>
+        <dt>FOH</dt><dd>La regia, dove ascolti.</dd>
+      </dl>
+    </section>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+<script src="fx.js"></script>
+</body>
+</html>

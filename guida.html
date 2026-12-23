@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQ voce dal vivo</title>
+<meta name="claude:search" content="Guida pratica all'equalizzazione della voce dal vivo, con schede visive delle curve EQ. Distingue parlato e cantato, voce maschile e femminile, e quattro tipi di microfono: gelato, archetto, lavalier e panoramici da teatro. Include mappa delle frequenze, tabella sintomo e rimedio, compressione e anti-feedback. Cheat sheet per fonici.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: colonna di lettura 1040px, schede EQ in griglia 2 colonne, pannello console grigio-grafite con accento verde acqua.
+   Blu = taglio, ambra = boost (sempre, in ogni scheda). */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#15191d; --muted:#586671; --line:#d3dbe0;
+  --accent:#0b7f86; --accent-ink:#ffffff; --cut:#2b6fd6; --boost:#d9780f; --grid:#cfd7dc;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101417; --panel:#181e22; --ink:#e7ecef; --muted:#9aa8b1; --line:#2b353b;
+  --accent:#3cc0c8; --accent-ink:#04191b; --cut:#6ea2ff; --boost:#f0a04b; --grid:#2e393f; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#101417; --panel:#181e22; --ink:#e7ecef; --muted:#9aa8b1; --line:#2b353b;
+  --accent:#3cc0c8; --accent-ink:#04191b; --cut:#6ea2ff; --boost:#f0a04b; --grid:#2e393f; color-scheme:dark;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px 80px}
+header{padding:44px 0 18px}
+h1{font:700 clamp(44px,8vw,76px)/.95 var(--display);margin:0 0 10px;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+h2{font:700 34px/1.05 var(--display);text-transform:uppercase;margin:0 0 14px;letter-spacing:.02em;text-wrap:balance}
+h3{font:600 20px/1.2 var(--body);margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;color:var(--muted);max-width:62ch}
+section{margin-top:54px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav.toc a{font:500 13px var(--mono);color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--panel);padding:6px 10px;border-radius:6px}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);outline:none;color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.steps li::before{content:counter(s);font:700 26px/1 var(--display);color:var(--accent)}
+.steps b{display:block}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.f,.mono{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.tag{display:inline-block;font:500 12px var(--mono);padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.cut{color:var(--cut);border-color:var(--cut)} .tag.boost{color:var(--boost);border-color:var(--boost)}
+/* filtri */
+.filters{display:grid;gap:10px;margin:16px 0 20px}
+.frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.frow .lab{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);width:92px}
+.chip{font:500 14px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 13px;border-radius:99px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* schede */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card .hd{padding:14px 16px 4px}
+.card .hd .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.card h3{margin:0;font:700 24px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.card svg{display:block;width:100%;height:auto}
+.card .bd{padding:6px 16px 16px}
+.card table{font-size:13.5px}
+.card td,.card th{padding:6px 6px}
+.card .tip{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.card .tip b{color:var(--ink)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.note{border-left:4px solid var(--accent);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;margin:14px 0;max-width:80ch}
+.note.warn{border-color:var(--boost)}
+footer{margin-top:60px;color:var(--muted);font-size:14px}
+svg text{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>EQ per la voce dal vivo</h1>
+  <p class="lead">Parlato e cantato, uomo e donna, gelato, archetto, lavalier e panoramici da teatro. Punti di partenza concreti, con le curve da guardare e il ragionamento per correggerle a orecchio.</p>
+  <nav class="toc" aria-label="Indice">
+    <a href="#metodo">Metodo</a><a href="#mappa">Mappa frequenze</a><a href="#differenze">Parlato/cantato · U/D</a><a href="#microfoni">Microfoni</a><a href="#schede">Schede EQ</a><a href="#sintomi">Sintomo → rimedio</a><a href="#dinamica">Dinamica e feedback</a><a href="#teatro">Teatro</a>
+  </nav>
+</header>
+
+<div class="note warn"><b>Come usare i numeri.</b> Sono punti di partenza, non ricette. Modello di capsula, voce, sala, impianto e distanza dalla bocca spostano tutto. Parti dalla scheda più vicina, ascolta e poi modifica: se un valore non serve, toglilo.</div>
+
+<section id="metodo">
+  <h2>Il metodo, in ordine</h2>
+  <ol class="steps">
+    <li><div><b>Prima il gain structure, poi l'EQ.</b>Preamp con picchi del parlato attorno a −12 dBFS sul digitale (o 0 VU di media sull'analogico). Sui radiomicrofoni regola prima il gain del trasmettitore, poi quello di ingresso: una EQ non ripara un segnale che distorce o è troppo basso.</div></li>
+    <li><div><b>Il sistema è a posto?</b>Se la sala o il PA hanno un problema (risonanza a 200 Hz, top spento) correggilo sull'EQ di sistema o di uscita. L'EQ di canale serve per la voce, non per l'acustica.</div></li>
+    <li><div><b>Filtro passa-alto sempre.</b>È il taglio più utile. 12 dB/ott basta in quasi tutti i casi; 24 dB/ott per il palco rumoroso (passi, aria condizionata, panoramici).</div></li>
+    <li><div><b>Taglia prima di aggiungere.</b>Cerca fango (200-500 Hz) e scatola (400-800 Hz) con un picco stretto di +6 dB che scorri in frequenza: dove la voce suona peggio, taglia 2-4 dB con Q largo (1-1.5).</div></li>
+    <li><div><b>Poi aggiungi poco.</b>Presenza (2.5-4 kHz) e aria (shelf sopra 8-10 kHz) con boost larghi e gentili, +1.5 / +3 dB. Un boost stretto in presenza dà durezza e feedback.</div></li>
+    <li><div><b>Confronta a pari livello.</b>Premi bypass e compensa il volume: un EQ che alza il volume sembra sempre migliore. Se non senti la differenza a livello uguale, non serve.</div></li>
+    <li><div><b>Ascolta in contesto.</b>Voce con il resto dell'impianto, a volume di spettacolo, parlando e cantando. Con il pubblico in sala gli acuti si assorbono: spesso servono +1/+2 dB in alto che a sala vuota non sentivi.</div></li>
+    <li><div><b>Feedback per ultimo.</b>Stacca il canale dal mix, alza il gain finché fischia, e taglia stretto (Q 8-16, −3/−6 dB). Massimo 3-5 tagli per microfono. Prima prova sempre a spostare mic e monitor.</div></li>
+  </ol>
+</section>
+
+<section id="mappa">
+  <h2>Mappa delle frequenze</h2>
+  <p>Una voce occupa quasi tutto lo spettro utile. Le barre mostrano dove stanno i contenuti e dove nascono i problemi, su scala logaritmica.</p>
+  <div class="panel"><div id="map"></div></div>
+</section>
+
+<section id="differenze">
+  <h2>Parlato o cantato, uomo o donna</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Parlato</h3>
+      <p>Conta l'intelligibilità: consonanti tra 2 e 4 kHz. Non ci sono note basse sostenute, quindi puoi alzare il passa-alto. Dinamica contenuta, compressione leggera.</p>
+      <ul>
+        <li>HPF: <span class="mono">100-120 Hz</span> uomo, <span class="mono">120-150 Hz</span> donna</li>
+        <li>Si lavora quasi solo per sottrazione</li>
+        <li>Compressore 2.5:1 / 3:1, 3-5 dB di riduzione</li>
+        <li>Problemi tipici: plosive, scatola, sibilanti in anticipo</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Cantato</h3>
+      <p>Note lunghe, vocali tenute, grande escursione dinamica. Le risonanze di sala e di capsula si sentono su singole note, e le sibilanti sostenute fanno male. Serve spazio nel mix dello strumento.</p>
+      <ul>
+        <li>HPF: <span class="mono">70-90 Hz</span> uomo, <span class="mono">100-120 Hz</span> donna: non tagliare il corpo</li>
+        <li>Corpo 100-250 Hz da tenere, fango 250-500 Hz da pulire</li>
+        <li>Compressore 3:1 / 4:1, 4-8 dB di riduzione, a volte due stadi</li>
+        <li>De-esser quasi sempre; shelf d'aria un po' più generoso</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Voce maschile</h3>
+      <p>Fondamentale 85-180 Hz. L'accumulo sta a 200-300 Hz (fango) e 400-600 Hz (scatola). Sul gelato l'effetto prossimità aggiunge basso, quindi spesso serve uno shelf di −2 dB a 150-200 Hz. Sibilanti 4-8 kHz.</p>
+      <p>Nei cantanti lirici o teatrali il «formante del cantante» sta attorno a 2.5-3.5 kHz: non spingerlo con l'EQ, lo ha già.</p>
+    </div>
+    <div class="panel">
+      <h3>Voce femminile</h3>
+      <p>Fondamentale 165-255 Hz, tutto sale di circa un'ottava. Il fango sta a 250-400 Hz. Le sibilanti salgono a 6-9 kHz e sono più taglienti. Sulle note acute la durezza si concentra a 2.5-4 kHz: qui spesso si taglia in cantato, mentre in parlato si aggiunge un po' di presenza.</p>
+      <p>Il passa-alto va più alto, ma non oltre 130-140 Hz nel parlato, altrimenti la voce perde il petto.</p>
+    </div>
+  </div>
+</section>
+
+<section id="microfoni">
+  <h2>Quattro microfoni, quattro problemi diversi</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Tipo</th><th>Come suona</th><th>Cosa correggere</th><th>Rischio</th></tr></thead>
+    <tbody>
+      <tr><td><b>Gelato</b><br>palmare (dinamico o a condensatore)</td><td>Effetto prossimità: +6/+10 dB sotto i 200 Hz a 2-3 cm. Il dinamico tipo SM58 ha già un picco di presenza a 4-6 kHz e cade sotto i 100 Hz.</td><td>Shelf basso −2/−3 dB, fango, poca presenza (il microfono ne ha già), un po' d'aria sul dinamico. Il condensatore è più piatto e ne vuole meno.</td><td>Il suono cambia con la distanza: comprimi un po' di più e insegna al cantante a tenere la distanza.</td></tr>
+      <tr><td><b>Archetto</b><br>headset, capsula all'angolo della bocca</td><td>Distanza costante, quindi niente effetto prossimità. Suono chiuso, un po' «dentro la guancia»: scatola a 300-500 Hz, poca presenza, poca aria.</td><td>Taglio a 200-450 Hz, boost presenza 3-4 kHz, shelf d'aria 8 kHz +3 dB. Più energico del gelato.</td><td>Plosive e respiro se la capsula è troppo frontale. Molto gain prima del feedback: ottimo per cantare e muoversi.</td></tr>
+      <tr><td><b>Lavalier</b><br>sul petto o sull'attaccatura dei capelli</td><td>Risonanza del torace a 150-250 Hz, mancano presenza e aria perché la capsula è fuori asse. Fruscii dei vestiti.</td><td>Taglio 200 Hz −3/−4 dB, boost 3.5-4 kHz +3/+4 dB, aria +3 dB. In fronte o sui capelli suona più aperto e serve meno EQ.</td><td>Fruscii, sudore, voce che cambia con la rotazione della testa. Meno gain prima del feedback.</td></tr>
+      <tr><td><b>Panoramici da teatro</b><br>a terra (boundary/PZM) o appesi sul proscenio</td><td>Suono lontano, sottile e «cavo», con la sala dentro. Pettinature (comb filtering) tra più microfoni e verso il pavimento. Passi e rumori di palco nei bassi.</td><td>HPF alto (120-150 Hz, 24 dB/ott), taglio 300-500 Hz, boost presenza 3 kHz, shelf d'aria leggero. Pochi tagli stretti per il feedback.</td><td>È il peggior rapporto gain prima del feedback. Usali per cori e ambiente, non per sostituire i personali.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="schede">
+  <h2>Schede EQ</h2>
+  <p>Seleziona microfono, uso e voce. Ogni scheda mostra la curva complessiva: blu dove l'EQ taglia, ambra dove aggiunge. I numeri sulla curva corrispondono alle righe della tabella.</p>
+  <div class="filters" role="group" aria-label="Filtri schede">
+    <div class="frow"><span class="lab">Microfono</span><span id="f-mic" class="frow"></span></div>
+    <div class="frow"><span class="lab">Uso</span><span id="f-use" class="frow"></span></div>
+    <div class="frow"><span class="lab">Voce</span><span id="f-voice" class="frow"></span></div>
+  </div>
+  <div id="cards" class="grid2" aria-live="polite"></div>
+  <p class="tip" style="margin-top:14px;color:var(--muted);font-size:14px">Le curve usano filtri biquad standard (picco, shelf, passa-alto) calcolati a 48 kHz. Il tuo mixer potrebbe avere un Q o una forma dello shelf leggermente diversi: usa la frequenza e i dB come guida, non come valore da copiare.</p>
+</section>
+
+<section id="sintomi">
+  <h2>Suona così, fai questo</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Sintomo</th><th>Zona</th><th>Rimedio</th></tr></thead>
+    <tbody>
+      <tr><td>Rimbombo, bassi gonfi, palco che «rotola»</td><td class="f">60-150 Hz</td><td>Alza l'HPF o aggiungi shelf basso −2/−4 dB. Sul gelato avvicina meno la bocca.</td></tr>
+      <tr><td>Voce impastata, fangosa</td><td class="f">200-500 Hz</td><td>Picco −2/−4 dB, Q 1-1.5. Cerca la frequenza esatta scorrendo con un boost.</td></tr>
+      <tr><td>Voce in scatola, «dentro un cartone»</td><td class="f">400-800 Hz</td><td>Taglio −2/−3 dB, Q 1.5. Tipico di archetto e panoramici.</td></tr>
+      <tr><td>Naso, megafono</td><td class="f">800 Hz-1.2 kHz</td><td>Taglio stretto −2 dB. Controlla anche la posizione della capsula.</td></tr>
+      <tr><td>Non si capisce, voce coperta dagli strumenti</td><td class="f">2.5-4 kHz</td><td>Boost largo +1.5/+3 dB. Prima taglia 250-500 Hz agli strumenti che competono (chitarre, tastiere).</td></tr>
+      <tr><td>Aspra, stanca l'orecchio, dura sulle note alte</td><td class="f">2.5-4.5 kHz</td><td>Taglio −1.5/−3 dB, Q 1.5-2, o EQ dinamica / compressore multibanda.</td></tr>
+      <tr><td>Sibilanti taglienti («s», «sc»)</td><td class="f">4-8 kHz uomo<br>6-9 kHz donna</td><td>De-esser sulla banda giusta, 3-6 dB di riduzione. Non tagliare tutto l'alto con l'EQ.</td></tr>
+      <tr><td>Voce spenta, senza aria</td><td class="f">8-14 kHz</td><td>Shelf alto +1.5/+3 dB. Sul lavalier più generoso, sul condensatore meno.</td></tr>
+      <tr><td>Fruscii di vestiti, plosive «p» e «b»</td><td class="f">sotto 150 Hz</td><td>HPF più alto, antipop, mic più laterale. L'EQ non risolve una plosiva già saturata.</td></tr>
+      <tr><td>Fischio che parte su una nota precisa</td><td class="f">tutta la gamma</td><td>Notch stretto Q 8-16, −3/−6 dB, e prima sposta mic o monitor. Con l'archetto riduci il gain trasmettitore.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="dinamica">
+  <h2>Dinamica, effetti e feedback</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Compressore</h3>
+      <p><b>Parlato:</b> 2.5:1-3:1, attacco 15-25 ms, rilascio 100-150 ms, 3-5 dB di riduzione.</p>
+      <p><b>Cantato:</b> 3:1-4:1, attacco 8-15 ms (più lento lascia passare gli attacchi), rilascio automatico o 120-200 ms, 4-8 dB. Per voci molto dinamiche usa due stadi leggeri (3 dB + 3 dB) invece di uno pesante.</p>
+      <p>Comprimi dopo aver tagliato il fango: il compressore alza tutto ciò che non hai pulito.</p>
+    </div>
+    <div class="panel">
+      <h3>De-esser e gate</h3>
+      <p>De-esser centrato a 5-7 kHz per l'uomo, 6-9 kHz per la donna; trova la frequenza con la funzione di ascolto, non a occhio. Parte dopo la compressione se il compressore le fa esplodere.</p>
+      <p>Gate o automixer sui microfoni a vuoto (archetti sul palco, panoramici): riduci di 10-15 dB invece di spegnere del tutto. Attacco rapido, rilascio lento per non tagliare le code.</p>
+    </div>
+    <div class="panel">
+      <h3>Riverbero e delay</h3>
+      <p>Sul ritorno degli effetti metti HPF a 200-300 Hz e LPF a 7-9 kHz, altrimenti il riverbero ingolfa il fango e accentua le sibilanti. Pre-delay 20-60 ms per tenere la voce davanti.</p>
+      <p>Parlato: quasi niente. Canto pop: plate 1.2-1.8 s. Delay a tempo del brano, con ritorni molto più bassi della voce.</p>
+    </div>
+    <div class="panel">
+      <h3>Anti-feedback pratico</h3>
+      <ul>
+        <li>Monitor nel punto di minima sensibilità del microfono (cardioide: dietro il microfono).</li>
+        <li>Spegni i canali non usati.</li>
+        <li>Non usare il graphic EQ a 31 bande come primo rimedio: prima fai il gain structure.</li>
+        <li>Notch stretti sul canale o sull'uscita monitor, non tagli larghi che rovinano il timbro.</li>
+        <li>Con tanti microfoni aperti, regola 3 : 1 e controlla la polarità: la fase fa pettinature che sembrano problemi di EQ.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="teatro">
+  <h2>Teatro e panoramici</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Personali e panoramici insieme</h3>
+      <p>I panoramici danno l'ambiente e coprono chi non ha il microfono, ma il suono lontano si sente. Tieni i personali come voce principale e miscela i panoramici sotto, con HPF e tagli di fango più decisi.</p>
+      <p>Apri i panoramici solo nelle scene in cui servono (cori, scene d'insieme) con scene o snapshot automatici. Il gain prima del feedback è poco, e ogni microfono aperto lo riduce di circa 3 dB.</p>
+    </div>
+    <div class="panel">
+      <h3>Allineamento e naturalezza</h3>
+      <p>Il suono deve sembrare arrivare dall'attore, non dalle casse. Ritarda l'impianto (o i singoli microfoni) in modo che il suono diretto arrivi per primo dal palco: l'effetto di precedenza fa il resto.</p>
+      <p>Nel teatro lirico o di prosa la regola è la stessa dell'EQ: meno è meglio. Evita boost oltre +3 dB e punta su posizione del microfono e dinamica.</p>
+    </div>
+    <div class="panel">
+      <h3>Radiomicrofoni a bordo</h3>
+      <p>Cambia con il costume: parrucca, cappello, camicia sintetica e sudore alterano risposta e fruscii. Salva una scena di EQ per ogni costume e microfono, e controlla la capsula dopo il cambio.</p>
+    </div>
+    <div class="panel">
+      <h3>Checklist rapida prima dello spettacolo</h3>
+      <ul>
+        <li>Prova parlando a voce normale e a voce proiettata.</li>
+        <li>Prova una frase cantata con note basse e acute.</li>
+        <li>Prova parole con «s», «p», «t».</li>
+        <li>Fai muovere l'attore dove si muoverà davvero.</li>
+        <li>Ascolta dalla platea e dalla galleria, non solo dal banco.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>Valori orientativi per voce dal vivo con impianto di rinforzo sonoro. Fidati dell'orecchio nella sala reale.</footer>
+</div>
+
+<script>
+/* ---------- calcolo biquad (Audio EQ Cookbook) ---------- */
+const FS=48000, FMIN=20, FMAX=20000, DBMAX=12;
+function coef(t,f0,g,Q){
+  const w=2*Math.PI*f0/FS,c=Math.cos(w),s=Math.sin(w),A=Math.pow(10,g/40),al=s/(2*Q);
+  let b0,b1,b2,a0,a1,a2;
+  if(t==='pk'){b0=1+al*A;b1=-2*c;b2=1-al*A;a0=1+al/A;a1=-2*c;a2=1-al/A}
+  else if(t==='ls'){const k=2*Math.sqrt(A)*al;
+    b0=A*((A+1)-(A-1)*c+k);b1=2*A*((A-1)-(A+1)*c);b2=A*((A+1)-(A-1)*c-k);
+    a0=(A+1)+(A-1)*c+k;a1=-2*((A-1)+(A+1)*c);a2=(A+1)+(A-1)*c-k}
+  else if(t==='hs'){const k=2*Math.sqrt(A)*al;
+    b0=A*((A+1)+(A-1)*c+k);b1=-2*A*((A-1)+(A+1)*c);b2=A*((A+1)+(A-1)*c-k);
+    a0=(A+1)-(A-1)*c+k;a1=2*((A-1)-(A+1)*c);a2=(A+1)-(A-1)*c-k}
+  else{ /* hp */ b0=(1+c)/2;b1=-(1+c);b2=(1+c)/2;a0=1+al;a1=-2*c;a2=1-al}
+  return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0];
+}
+function magDb(k,f){
+  const w=2*Math.PI*f/FS,c1=Math.cos(w),s1=Math.sin(w),c2=Math.cos(2*w),s2=Math.sin(2*w);
+  const nr=k[0]+k[1]*c1+k[2]*c2, ni=-(k[1]*s1+k[2]*s2);
+  const dr=1+k[3]*c1+k[4]*c2, di=-(k[3]*s1+k[4]*s2);
+  return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di));
+}
+/* banda: [tipo, freq, dB (per hp: pendenza dB/ott), Q, descrizione] */
+function bandDb(b,f){
+  const [t,f0,g,q]=b;
+  if(t==='hp'){const n=Math.round(g/12);return n*magDb(coef('hp',f0,0,0.7071),f)}
+  return magDb(coef(t,f0,g,q),f);
+}
+function totalDb(bands,f){return bands.reduce((s,b)=>s+bandDb(b,f),0)}
+
+/* ---------- dati schede ---------- */
+const MICS={g:'Gelato',a:'Archetto',l:'Lavalier',p:'Panoramici'};
+const USES={s:'Parlato',c:'Cantato'};
+const VOICES={m:'Uomo',f:'Donna'};
+const CARDS=[
+ {mic:'g',use:'s',voice:'m',title:'Gelato · parlato · uomo',bands:[
+  ['hp',90,12,0.7,'Passa-alto, toglie rimbombo e colpi di mano'],
+  ['ls',160,-2,0.7,'Compensa l\'effetto prossimità'],
+  ['pk',280,-3,1.2,'Fango e scatola'],
+  ['pk',3500,2,1,'Intelligibilità (parti da +1 sul dinamico)'],
+  ['hs',10000,1.5,0.7,'Aria']],
+  tip:'Con un dinamico tipo SM58 la presenza è già nella capsula: se la voce graffia, scendi a 0 dB a 3.5 kHz.'},
+ {mic:'g',use:'s',voice:'f',title:'Gelato · parlato · donna',bands:[
+  ['hp',130,12,0.7,'Passa-alto più alto'],
+  ['pk',320,-2.5,1.2,'Fango'],
+  ['pk',3000,2,1,'Intelligibilità'],
+  ['pk',7000,-1.5,3,'Sibilanti taglienti, se serve'],
+  ['hs',11000,1.5,0.7,'Aria']],
+  tip:'Non superare 140 Hz di HPF: sotto c\'è il corpo della voce. Sulle «s» aspre meglio un de-esser.'},
+ {mic:'g',use:'c',voice:'m',title:'Gelato · cantato · uomo',bands:[
+  ['hp',80,12,0.7,'Passa-alto basso, tiene il corpo'],
+  ['pk',220,-2,1,'Pulizia bassa'],
+  ['pk',450,-2.5,1.5,'Scatola'],
+  ['pk',2800,1.5,1,'Presenza sopra la band'],
+  ['hs',12000,2,0.7,'Aria']],
+  tip:'In un mix rock taglia 200-450 Hz anche negli strumenti: la voce si sente senza alzare il volume.'},
+ {mic:'g',use:'c',voice:'f',title:'Gelato · cantato · donna',bands:[
+  ['hp',110,12,0.7,'Passa-alto'],
+  ['pk',280,-2,1,'Fango'],
+  ['pk',2500,-1.5,1.5,'Durezza sulle note acute'],
+  ['pk',7500,-2,3,'Sibilanti sostenute'],
+  ['hs',12000,2.5,0.7,'Aria, per compensare i tagli sopra']],
+  tip:'Se i tagli a 2.5 e 7.5 kHz bastano a domare la voce, metti un de-esser invece del taglio statico a 7.5 kHz.'},
+ {mic:'a',use:'s',voice:'m',title:'Archetto · parlato · uomo',bands:[
+  ['hp',100,12,0.7,'Passa-alto'],
+  ['pk',220,-3,1,'Fango'],
+  ['pk',450,-2,1.5,'Scatola della guancia'],
+  ['pk',3800,3,1,'Presenza che manca'],
+  ['hs',8000,3,0.7,'Aria che manca']],
+  tip:'Se il suono è ancora chiuso, ruota la capsula di pochi millimetri verso la bocca prima di alzare le alte.'},
+ {mic:'a',use:'s',voice:'f',title:'Archetto · parlato · donna',bands:[
+  ['hp',140,12,0.7,'Passa-alto'],
+  ['pk',280,-3,1,'Fango'],
+  ['pk',3200,2.5,1,'Presenza'],
+  ['hs',8000,3,0.7,'Aria']],
+  tip:'Con teste piccole la capsula finisce più vicina all\'angolo della bocca: più respiro, meno boost sopra 8 kHz.'},
+ {mic:'a',use:'c',voice:'m',title:'Archetto · cantato · uomo',bands:[
+  ['hp',90,12,0.7,'Passa-alto'],
+  ['pk',250,-2.5,1,'Fango'],
+  ['pk',2800,2,1,'Presenza'],
+  ['pk',5000,-1.5,2,'Aspro sulle note forti'],
+  ['hs',9000,2.5,0.7,'Aria']],
+  tip:'Ottimo per teatro musicale: con movimento e coreografia il gain resta stabile. Tieni il compressore a 3:1.'},
+ {mic:'a',use:'c',voice:'f',title:'Archetto · cantato · donna',bands:[
+  ['hp',120,12,0.7,'Passa-alto'],
+  ['pk',300,-3,1,'Fango'],
+  ['pk',3000,1.5,1,'Presenza'],
+  ['pk',7500,-2.5,3,'Sibilanti'],
+  ['hs',10000,3,0.7,'Aria']],
+  tip:'Le note acute possono far fischiare a 2-3 kHz: tieni pronto un notch a Q 10 su quella frequenza.'},
+ {mic:'l',use:'s',voice:'m',title:'Lavalier · parlato · uomo',bands:[
+  ['hp',110,12,0.7,'Passa-alto'],
+  ['pk',200,-4,1,'Risonanza del petto'],
+  ['pk',4000,3.5,1,'Presenza fuori asse'],
+  ['hs',9000,3,0.7,'Aria']],
+  tip:'Sul petto il suono è scuro; sulla fronte o l\'attaccatura dei capelli ne servono molti meno.'},
+ {mic:'l',use:'s',voice:'f',title:'Lavalier · parlato · donna',bands:[
+  ['hp',140,12,0.7,'Passa-alto'],
+  ['pk',250,-3.5,1,'Risonanza del petto'],
+  ['pk',3500,3,1,'Presenza'],
+  ['hs',9000,3,0.7,'Aria']],
+  tip:'Stai attento ai gioielli e ai tessuti: il fruscio va ridotto spostando il microfono, non con l\'EQ.'},
+ {mic:'p',use:'s',voice:'b',title:'Panoramici · parlato · uomo e donna',bands:[
+  ['hp',130,24,0.7,'Passa-alto ripido, passi e rumori di palco'],
+  ['pk',350,-3.5,1,'Fango e sala'],
+  ['pk',800,-2,1.5,'Effetto «cavo» da distanza'],
+  ['pk',3200,3,1,'Intelligibilità a distanza'],
+  ['hs',10000,2,0.7,'Aria']],
+  tip:'Taglia sempre a −10 dB o più quando l\'attore non è nella zona del microfono: aprire tutto peggiora il suono.'},
+ {mic:'p',use:'c',voice:'b',title:'Panoramici · coro · uomo e donna',bands:[
+  ['hp',120,24,0.7,'Passa-alto ripido'],
+  ['pk',300,-3,1,'Fango'],
+  ['pk',450,-2,1.5,'Scatola'],
+  ['pk',2800,2.5,1,'Presenza'],
+  ['hs',9000,2,0.7,'Aria']],
+  tip:'Per un coro numeroso il suono resta meglio con meno EQ: ritarda i panoramici per allinearli al suono acustico.'}
+];
+
+/* ---------- disegno curva ---------- */
+const W=640,H=250,L=44,R=12,T=14,B=28;
+const px=f=>L+(Math.log10(f)-Math.log10(FMIN))/(Math.log10(FMAX)-Math.log10(FMIN))*(W-L-R);
+const py=d=>T+(DBMAX-Math.max(-DBMAX,Math.min(DBMAX,d)))/(2*DBMAX)*(H-T-B);
+let uid=0;
+function curveSvg(bands){
+  const id='c'+(uid++);
+  const N=160,pts=[];
+  for(let i=0;i<=N;i++){
+    const f=FMIN*Math.pow(FMAX/FMIN,i/N);pts.push([px(f),py(totalDb(bands,f))]);
+  }
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const y0=py(0).toFixed(1);
+  const area=line+'L'+px(FMAX).toFixed(1)+' '+y0+'L'+px(FMIN).toFixed(1)+' '+y0+'Z';
+  let g='';
+  [-12,-6,0,6,12].forEach(d=>{
+    g+=`<line x1="${L}" x2="${W-R}" y1="${py(d)}" y2="${py(d)}" stroke="var(--grid)" stroke-width="${d===0?1.4:.7}"/>`;
+    g+=`<text x="${L-6}" y="${py(d)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${d>0?'+'+d:d}</text>`;
+  });
+  [[30,'30'],[50,'50'],[100,'100'],[200,'200'],[500,'500'],[1000,'1k'],[2000,'2k'],[5000,'5k'],[10000,'10k']].forEach(([f,l])=>{
+    g+=`<line x1="${px(f)}" x2="${px(f)}" y1="${T}" y2="${H-B}" stroke="var(--grid)" stroke-width=".7"/>`;
+    g+=`<text x="${px(f)}" y="${H-10}" font-size="11" text-anchor="middle" fill="var(--muted)">${l}</text>`;
+  });
+  let m='';
+  bands.forEach((b,i)=>{
+    const f=b[1],y=py(totalDb(bands,f));
+    const col=(b[0]==='hp'||b[2]<0)?'var(--cut)':'var(--boost)';
+    m+=`<circle cx="${px(f)}" cy="${y}" r="9" fill="var(--panel)" stroke="${col}" stroke-width="2"/>`;
+    m+=`<text x="${px(f)}" y="${y+4}" font-size="11" font-weight="500" text-anchor="middle" fill="${col}">${i+1}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva EQ, scala da 20 Hz a 20 kHz, ±12 dB">
+    <defs>
+      <clipPath id="${id}u"><rect x="${L}" y="${T}" width="${W-L-R}" height="${py(0)-T}"/></clipPath>
+      <clipPath id="${id}d"><rect x="${L}" y="${py(0)}" width="${W-L-R}" height="${H-B-py(0)}"/></clipPath>
+    </defs>
+    ${g}
+    <path d="${area}" fill="var(--boost)" opacity=".28" clip-path="url(#${id}u)"/>
+    <path d="${area}" fill="var(--cut)" opacity=".28" clip-path="url(#${id}d)"/>
+    <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>
+    ${m}
+  </svg>`;
+}
+function bandRow(b,i){
+  const [t,f,g,q,d]=b;
+  const fr=f>=1000?(f/1000).toString().replace('.',',')+' kHz':f+' Hz';
+  let tipo,val,cls;
+  if(t==='hp'){tipo='Passa-alto';val=g+' dB/ott';cls='cut'}
+  else{tipo=t==='pk'?'Picco':t==='ls'?'Shelf basso':'Shelf alto';
+    val=(g>0?'+':'−')+Math.abs(g).toString().replace('.',',')+' dB';cls=g<0?'cut':'boost'}
+  const qq=t==='pk'?' · Q '+q.toString().replace('.',','):'';
+  return `<tr><td class="mono">${i+1}</td><td><span class="tag ${cls}">${tipo}</span></td><td class="mono">${fr}</td><td class="mono">${val}${qq}</td><td>${d}</td></tr>`;
+}
+function cardHtml(c){
+  const meta=`<span class="tag">${MICS[c.mic]}</span><span class="tag">${USES[c.use]}</span><span class="tag">${c.voice==='m'?'Uomo':c.voice==='f'?'Donna':'Uomo e donna'}</span>`;
+  return `<article class="card"><div class="hd"><div class="meta">${meta}</div><h3>${c.title}</h3></div>
+  ${curveSvg(c.bands)}
+  <div class="bd"><div style="overflow-x:auto"><table><tbody>${c.bands.map(bandRow).join('')}</tbody></table></div>
+  <p class="tip"><b>Nota.</b> ${c.tip}</p></div></article>`;
+}
+
+/* ---------- filtri ---------- */
+const state={mic:'g',use:'*',voice:'*'};
+try{const s=JSON.parse(localStorage.getItem('eqvoce')||'null');if(s&&typeof s==='object')Object.assign(state,s)}catch(e){}
+function chips(el,key,map){
+  const opts=[['*','Tutti'],...Object.entries(map)];
+  const box=document.getElementById(el);
+  box.innerHTML='';
+  opts.forEach(([v,l])=>{
+    const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=l;
+    b.setAttribute('aria-pressed',state[key]===v);
+    b.onclick=()=>{state[key]=v;try{localStorage.setItem('eqvoce',JSON.stringify(state))}catch(e){}render()};
+    box.appendChild(b);
+  });
+}
+function render(){
+  chips('f-mic','mic',MICS);chips('f-use','use',USES);chips('f-voice','voice',VOICES);
+  const list=CARDS.filter(c=>(state.mic==='*'||c.mic===state.mic)&&(state.use==='*'||c.use===state.use)&&(state.voice==='*'||c.voice===state.voice||c.voice==='b'));
+  document.getElementById('cards').innerHTML=list.length?list.map(cardHtml).join(''):'<div class="panel empty">Nessuna scheda per questa combinazione. Prova con «Tutti».</div>';
+}
+render();
+
+/* ---------- mappa frequenze ---------- */
+(function(){
+  const rows=[
+   ['Fondamentale uomo',85,180,'var(--accent)'],
+   ['Fondamentale donna',165,255,'var(--accent)'],
+   ['Rimbombo',60,150,'var(--cut)'],
+   ['Fango',200,500,'var(--cut)'],
+   ['Scatola',400,800,'var(--cut)'],
+   ['Naso',800,1200,'var(--cut)'],
+   ['Intelligibilità / presenza',2000,4000,'var(--boost)'],
+   ['Durezza (note alte)',2500,4500,'var(--cut)'],
+   ['Sibilanti uomo',4000,8000,'var(--cut)'],
+   ['Sibilanti donna',6000,9000,'var(--cut)'],
+   ['Aria',9000,16000,'var(--boost)']
+  ];
+  const w=640,rh=26,top=10,bot=26,l=150,r=10,h=top+rows.length*rh+bot;
+  const x=f=>l+(Math.log10(f)-Math.log10(FMIN))/(Math.log10(FMAX)-Math.log10(FMIN))*(w-l-r);
+  let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Zone di frequenza della voce da 20 Hz a 20 kHz">`;
+  [[50,'50'],[100,'100'],[200,'200'],[500,'500'],[1000,'1k'],[2000,'2k'],[5000,'5k'],[10000,'10k']].forEach(([f,t])=>{
+    s+=`<line x1="${x(f)}" x2="${x(f)}" y1="${top}" y2="${h-bot}" stroke="var(--grid)" stroke-width=".7"/>`;
+    s+=`<text x="${x(f)}" y="${h-8}" font-size="11" text-anchor="middle" fill="var(--muted)">${t}</text>`;
+  });
+  rows.forEach((r,i)=>{
+    const y=top+i*rh;
+    s+=`<text x="${l-8}" y="${y+rh/2+4}" font-size="12" text-anchor="end" fill="var(--ink)">${r[0]}</text>`;
+    s+=`<rect x="${x(r[1])}" y="${y+5}" width="${x(r[2])-x(r[1])}" height="${rh-10}" rx="4" fill="${r[3]}" opacity=".85"/>`;
+  });
+  s+='</svg><p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)"><span class="tag">verde</span> contenuto della voce · <span class="tag cut">blu</span> zone da tagliare o domare · <span class="tag boost">ambra</span> zone da aiutare con un boost gentile.</p>';
+  document.getElementById('map').innerHTML=s;
+})();
+</script>
+</body>
+</html>
