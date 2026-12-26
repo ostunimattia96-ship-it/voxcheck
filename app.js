@@ -1239,6 +1239,46 @@ MV.bind();MV.info();
   const bm=$('#btnMode');if(bm){bm.hidden=false;bm.onclick=open}
   open();
 })();
+
+/* ---------------- layout telefono: una cosa per schermata ---------------- */
+(function(){
+  if(!window.IS_PHONE)return;
+  const B=document.body;
+  const ic=p=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+  const ITEMS=[
+    ['misura','Misura',ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')],
+    ['risultato','Risultato',ic('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>')],
+    ['monitor','Innesco',ic('<path d="M3 12h3l3-8 4 16 3-8h5"/>')],
+    ['pa','Impianto',ic('<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="15" r="3"/><circle cx="12" cy="7.5" r="1"/>')],
+    ['guida','Altro',ic('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>')]
+  ];
+  const bar=document.createElement('div');bar.id='pbar';
+  bar.innerHTML='<div id="pdock"></div><nav id="pnav" aria-label="Schermate">'+ITEMS.map(i=>'<button type="button" data-s="'+i[0]+'">'+i[2]+'<span>'+i[1]+'</span></button>').join('')+'</nav>';
+  document.body.appendChild(bar);
+  $('#pdock').appendChild($('#btnInput'));
+  /* misuratore: una riga, il resto si apre con la freccia */
+  const mt=document.createElement('button');mt.type='button';mt.id='mvMore';mt.className='btn small';mt.textContent='Opzioni';mt.setAttribute('aria-expanded','false');
+  $('#meter').querySelector('.m-main').appendChild(mt);
+  mt.onclick=()=>{const o=$('#meter').classList.toggle('open');mt.setAttribute('aria-expanded',o);mt.textContent=o?'Chiudi':'Opzioni'};
+  const TAB={misura:'analisi',risultato:'analisi',monitor:'monitor',pa:'pa',guida:'guida'};
+  function show(s){
+    B.dataset.screen=s;
+    $$('#pnav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s?'page':'false'));
+    const t=$('.tabs button[data-tab="'+TAB[s]+'"]');if(t)t.click();
+    window.scrollTo(0,0);
+  }
+  $$('#pnav button').forEach(b=>b.onclick=()=>show(b.dataset.s));
+  window.PH={show};
+  /* a fine misura vai dritto al risultato */
+  const fm=finishMeasure;
+  finishMeasure=function(){const before=S.result;fm.apply(this,arguments);if(S.result&&S.result!==before)show('risultato')};
+  /* tocco su "Nessuna misura" porta alla misura */
+  const re=$('#resEmpty');if(re){re.innerHTML='Nessuna misura ancora. <a href="#" id="goMisura">Vai a Misura</a>';$('#goMisura').onclick=e=>{e.preventDefault();show('misura')}}
+  /* durata e carattere: dietro "Altre opzioni" */
+  const f=$('#profile').closest('.form');
+  if(f){const ls=[...f.children].slice(2);const d=document.createElement('details');d.className='moreopt';d.innerHTML='<summary>Altre opzioni <small>durata, carattere voluto</small></summary>';ls.forEach(l=>d.appendChild(l));f.appendChild(d)}
+  show('misura');
+})();
 if('serviceWorker' in navigator&&!window.__native&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ganci di test */
 window.__vox={paAnalyze,S,A,startInput,startMeasure,runAnalysis,applyFeel,tick,parseFeel,fitInfo:()=>S.result};
