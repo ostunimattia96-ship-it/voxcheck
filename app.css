@@ -386,3 +386,11 @@ body.is-phone{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
 .moreopt>summary::-webkit-details-marker{display:none}
 .moreopt>summary small{font-weight:400;color:var(--muted);margin-left:6px}
 .moreopt[open]>summary{margin-bottom:2px}
+/* barra in basso: ferma, solo scorrimento orizzontale */
+.is-phone #pbar{touch-action:none;overscroll-behavior:none;transform:translateZ(0);-webkit-user-select:none;user-select:none}
+.is-phone #pdock{touch-action:manipulation}
+.is-phone #pnav{display:flex;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.is-phone #pnav::-webkit-scrollbar{display:none}
+.is-phone #pnav button{flex:1 0 20%;min-width:72px;scroll-snap-align:center;touch-action:pan-x}
+html:has(body.is-phone){overflow-x:hidden}
+.is-phone{overscroll-behavior-x:none}

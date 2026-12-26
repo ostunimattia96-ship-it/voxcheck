@@ -1267,7 +1267,7 @@ MV.bind();MV.info();
     const t=$('.tabs button[data-tab="'+TAB[s]+'"]');if(t)t.click();
     window.scrollTo(0,0);
   }
-  $$('#pnav button').forEach(b=>b.onclick=()=>show(b.dataset.s));
+  $$('#pnav button').forEach(b=>b.onclick=()=>{show(b.dataset.s);b.scrollIntoView({inline:'center',block:'nearest'})});
   window.PH={show};
   /* a fine misura vai dritto al risultato */
   const fm=finishMeasure;
